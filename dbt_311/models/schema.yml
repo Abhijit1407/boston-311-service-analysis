@@ -1,0 +1,57 @@
+version: 2
+
+sources:
+  - name: raw
+    description: "Boston 311 service requests loaded as-is (all columns text) from the 2025 CSV snapshot."
+    database: boston311
+    schema: raw
+    tables:
+      - name: requests_311
+        description: "246,271 raw 311 requests. Missing values appear as the literal text 'null'."
+
+models:
+  - name: stg_requests
+    description: "Typed and cleaned 311 requests (2025 snapshot). Literal 'null' strings converted to nulls; timestamps parsed; exact elapsed resolution time calculated."
+    columns:
+      - name: case_id
+        description: "Unique 311 case identifier."
+        tests: [unique, not_null]
+      - name: opened_at
+        description: "When the request was opened (UTC)."
+        tests: [not_null]
+      - name: on_time
+        description: "City-assigned flag: ONTIME or OVERDUE. Open cases also carry a flag."
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['ONTIME', 'OVERDUE']
+      - name: resolution_days
+        description: "Exact elapsed days from opened_at to closed_at. Null for open cases."
+      - name: resolution_calendar_days_utc
+        description: "Calendar-day difference in UTC. Reproduces the original notebook's resolution_days."
+
+  - name: dim_department
+    description: "One row per department code, with a display name from the department_names seed."
+    columns:
+      - name: department_code
+        description: "Department code as used in the 311 data."
+        tests: [unique, not_null]
+
+  - name: fct_requests
+    description: "One row per 311 request, with the fields used for analysis."
+    columns:
+      - name: case_id
+        description: "Unique 311 case identifier."
+        tests: [unique, not_null]
+      - name: department
+        description: "Department code. Joins to dim_department."
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_department')
+                field: department_code
+      - name: resolution_days
+        description: "Exact elapsed days from opened_at to closed_at. Null for open cases."
+
+  - name: mart_department_performance
+    description: "Requests, average days to close (closed cases only) and on-time percentage by department."

@@ -1,0 +1,27 @@
+select
+    case_enquiry_id::varchar                              as case_id,
+    try_to_timestamp_ntz(open_dt)                         as opened_at,
+    try_to_timestamp_ntz(sla_target_dt)                   as sla_target_at,
+    try_to_timestamp_ntz(closed_dt)                       as closed_at,
+    nullif(on_time, 'null')                               as on_time,
+    nullif(case_status, 'null')                           as case_status,
+    nullif(closure_reason, 'null')                        as closure_reason,
+    nullif(subject, 'null')                               as subject,
+    nullif(reason, 'null')                                as reason,
+    nullif(type, 'null')                                  as request_type,
+    nullif(department, 'null')                            as department,
+    nullif(neighborhood, 'null')                          as neighborhood,
+    nullif(ward, 'null')                                  as ward,
+    nullif(location_zipcode, 'null')                      as zipcode,
+    try_to_double(latitude)                               as latitude,
+    try_to_double(longitude)                              as longitude,
+    nullif(source, 'null')                                as channel,
+    datediff('second', try_to_timestamp_ntz(open_dt),
+             try_to_timestamp_ntz(closed_dt)) / 86400.0   as resolution_days,
+    datediff('day', try_to_timestamp_ntz(open_dt),
+             try_to_timestamp_ntz(closed_dt))              as resolution_calendar_days_utc,
+    year(try_to_timestamp_ntz(open_dt))                   as open_year,
+    monthname(try_to_timestamp_ntz(open_dt))              as open_month_name,
+    dayname(try_to_timestamp_ntz(open_dt))                as open_day_of_week
+from {{ source('raw', 'requests_311') }}
+where case_enquiry_id is not null
