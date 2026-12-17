@@ -1,0 +1,40 @@
+name: dbt-parse
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  parse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dbt
+        run: |
+          pip install "dbt-core==1.12.8" "dbt-snowflake==1.12.6"
+
+      - name: Create placeholder profile (parse only, no connection)
+        run: |
+          mkdir -p ~/.dbt
+          printf '%s\n' \
+            'dbt_311:' \
+            '  target: ci' \
+            '  outputs:' \
+            '    ci:' \
+            '      type: snowflake' \
+            '      account: placeholder' \
+            '      user: placeholder' \
+            '      password: placeholder' \
+            '      role: placeholder' \
+            '      warehouse: placeholder' \
+            '      database: placeholder' \
+            '      schema: placeholder' \
+            '      threads: 1' > ~/.dbt/profiles.yml
+
+      - name: Parse project
+        run: dbt parse --project-dir dbt_311
